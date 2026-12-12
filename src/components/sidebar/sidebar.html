@@ -1,0 +1,31 @@
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h2>Sala Geral</h2>
+    <span class="online-badge">{{ chatService.onlineCount() }} online</span>
+  </div>
+
+  <p class="helper-text">Clique em um usuário para enviar mensagens como ele:</p>
+
+  <ul class="user-list">
+    @for (user of chatService.users(); track user.id) {
+      <li>
+        <button
+          type="button"
+          class="user-item"
+          [class.active]="user.id === chatService.currentUser()?.id"
+          (click)="chatService.switchUser(user.id)"
+        >
+          <span class="avatar" [style.backgroundColor]="user.avatarColor">
+            {{ user.name.charAt(0).toUpperCase() }}
+          </span>
+          <div class="user-info">
+            <span class="user-name">{{ user.name }}</span>
+            <span class="user-status">
+              {{ user.id === chatService.currentUser()?.id ? 'Enviando agora' : 'Online' }}
+            </span>
+          </div>
+        </button>
+      </li>
+    }
+  </ul>
+</aside>

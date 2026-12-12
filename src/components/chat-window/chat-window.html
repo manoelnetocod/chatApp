@@ -1,0 +1,41 @@
+<section class="chat-window">
+  <header class="chat-header">
+    <div>
+      <strong>Conversa em tempo real</strong>
+      @if (chatService.currentUser(); as activeUser) {
+        <span class="sub">
+          Você está falando como: <b>{{ activeUser.name }}</b>
+        </span>
+        }
+       @if (chatService.errorMessage(); as err) {
+        <div class="error-banner">{{ err }}</div>
+       }
+    </div>
+  </header>
+
+  <div class="messages-container" #messagesContainer>
+    @if (chatService.messages().length === 0) {
+      <div class="empty-state">Nenhuma mensagem ainda. Comece a conversa!</div>
+    } @else {
+      @for (msg of chatService.messages(); track msg.id) {
+        <article class="message-row" [class.mine]="isMine(msg.senderId)">
+          @if (!isMine(msg.senderId)) {
+            <span class="msg-avatar" [style.backgroundColor]="msg.senderColor">
+              {{ msg.senderName.charAt(0).toUpperCase() }}
+            </span>
+          }
+
+          <div class="bubble">
+            @if (!isMine(msg.senderId)) {
+              <div class="sender-name" [style.color]="msg.senderColor">
+                {{ msg.senderName }}
+              </div>
+            }
+            <p class="text">{{ msg.text }}</p>
+            <span class="time">{{ msg.timestamp | date: 'HH:mm' }}</span>
+          </div>
+        </article>
+      }
+    }
+  </div>
+</section>
