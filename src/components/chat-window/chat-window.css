@@ -1,12 +1,22 @@
+:host {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .chat-window {
   flex: 1;
   display: flex;
   flex-direction: column;
   background: #ffffff;
   min-height: 0;
+  overflow: hidden;
 }
 
 .chat-header {
+  flex-shrink: 0;
   padding: 14px 20px;
   border-bottom: 1px solid #e2e8f0;
   background: #ffffff;
@@ -25,12 +35,14 @@
 
 .messages-container {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   background: #f1f5f9;
+  scroll-behavior: smooth;
 }
 
 .empty-state {

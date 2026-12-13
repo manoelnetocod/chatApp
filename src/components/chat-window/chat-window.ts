@@ -29,7 +29,14 @@ export class ChatWindowComponent {
   private scrollToBottom(): void {
     const el = this.messagesContainer?.nativeElement;
     if (el) {
-      el.scrollTop = el.scrollHeight;
+      if (typeof el.scrollTo === 'function') {
+        el.scrollTo({
+          top: el.scrollHeight,
+          behavior: 'smooth',
+        });
+      } else {
+        el.scrollTop = el.scrollHeight;
+      }
     }
   }
 }
