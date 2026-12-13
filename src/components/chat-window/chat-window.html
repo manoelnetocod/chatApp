@@ -13,7 +13,11 @@
     </div>
   </header>
 
-  <div class="messages-container" #messagesContainer>
+  <div
+    #messagesContainer
+    class="messages-container"
+    (scroll)="onMessagesScroll()"
+  >
     @if (chatService.messages().length === 0) {
       <div class="empty-state">Nenhuma mensagem ainda. Comece a conversa!</div>
     } @else {
