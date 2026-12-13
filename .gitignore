@@ -2,6 +2,7 @@
 
 # Compiled output
 /dist
+/implementacaoMds
 /tmp
 /out-tsc
 /bazel-out
