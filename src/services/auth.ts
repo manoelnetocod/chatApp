@@ -167,11 +167,31 @@ export class AuthService {
   }
 
   private getApiError(error: unknown, fallback: string): string {
-    if (typeof error === 'object' && error !== null && 'error' in error) {
-      const body = (error as { error?: { title?: string } | string }).error;
-      if (typeof body === 'string' && body) return body;
-      if (typeof body === 'object' && body?.title) return body.title;
+    if (typeof error !== 'object' || error === null) return fallback;
+
+    const httpError = error as {
+      status?: number;
+      error?: unknown;
+    };
+    const apiMessage = this.readApiMessage(httpError.error);
+    return apiMessage || fallback;
+  }
+
+  private readApiMessage(value: unknown, depth = 0): string | null {
+    if (depth > 4 || value === null || value === undefined) return null;
+
+    if (typeof value === 'string') {
+      return value.trim() || null;
     }
-    return fallback;
+
+    if (typeof value !== 'object') return null;
+
+    const body = value as Record<string, unknown>;
+    for (const key of ['message', 'detail', 'title', 'error', 'reason']) {
+      const message = this.readApiMessage(body[key], depth + 1);
+      if (message) return message;
+    }
+
+    return null;
   }
 }
