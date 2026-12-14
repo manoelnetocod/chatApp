@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { forkJoin, interval, Subscription, switchMap, catchError, of } from 'rxjs';
 import { ChatMessage, SendMessagePayload, User } from '../models/chat';
@@ -23,6 +23,8 @@ export class ChatService implements OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly baseUrl = environment.apiUrl;
   private pollingSub?: Subscription;
+  private initialUsersSub?: Subscription;
+  private initialMessagesSub?: Subscription;
 
   users = signal<User[]>([]);
   currentUser = signal<User | null>(null);
@@ -49,23 +51,32 @@ export class ChatService implements OnDestroy {
   });
 
   constructor() {
-    const authenticatedUser = this.authService.currentUser();
-    if (authenticatedUser) {
-      this.currentUser.set(authenticatedUser);
-    }
-    this.loadInitialData();
-    this.startPolling();
+    effect(() => {
+      if (this.authService.isAuthenticated()) {
+        const authenticatedUser = untracked(() => this.authService.currentUser());
+        if (authenticatedUser) {
+          this.currentUser.set(authenticatedUser);
+        }
+        this.loadInitialData();
+        this.startPolling();
+      } else {
+        this.stop();
+      }
+    });
   }
 
   ngOnDestroy(): void {
-    this.pollingSub?.unsubscribe();
+    this.stop();
   }
 
   loadInitialData(): void {
+    if (!this.authService.isAuthenticated()) return;
+
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.http.get<User[]>(`${this.baseUrl}/users`).subscribe({
+    this.initialUsersSub?.unsubscribe();
+    this.initialUsersSub = this.http.get<User[]>(`${this.baseUrl}/users`).subscribe({
       next: (userList) => {
         this.users.set(this.mergeUsers(userList));
         const authenticatedUser = this.authService.currentUser();
@@ -87,7 +98,10 @@ export class ChatService implements OnDestroy {
   }
 
   fetchMessages(): void {
-    this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`).subscribe({
+    if (!this.authService.isAuthenticated()) return;
+
+    this.initialMessagesSub?.unsubscribe();
+    this.initialMessagesSub = this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`).subscribe({
       next: (items) => {
         this.allMessages.set(items.map(item => this.mapMessage(item)));
         this.errorMessage.set(null);
@@ -106,6 +120,8 @@ export class ChatService implements OnDestroy {
   }
 
   sendMessage(text: string): void {
+    if (!this.authService.isAuthenticated()) return;
+
     const trimmed = text.trim();
     const sender = this.currentUser();
     const recipient = this.selectedRecipient();
@@ -141,13 +157,18 @@ export class ChatService implements OnDestroy {
   }
 
   private startPolling(): void {
+    if (!this.authService.isAuthenticated()) return;
+
+    this.pollingSub?.unsubscribe();
     this.pollingSub = interval(2000)
       .pipe(
         switchMap(() =>
-          forkJoin({
-            users: this.http.get<User[]>(`${this.baseUrl}/users`),
-            messages: this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`)
-          }).pipe(catchError(() => of(null)))
+          this.authService.isAuthenticated()
+            ? forkJoin({
+                users: this.http.get<User[]>(`${this.baseUrl}/users`),
+                messages: this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`)
+              }).pipe(catchError(() => of(null)))
+            : of(null)
         )
       )
       .subscribe(result => {
@@ -158,12 +179,26 @@ export class ChatService implements OnDestroy {
   }
 
   logout(): void {
+    this.stop();
     void this.authService.logout().finally(() => {
       this.users.set([]);
       this.currentUser.set(null);
       this.selectedRecipient.set(null);
       this.allMessages.set([]);
     });
+  }
+
+  private stop(): void {
+    this.pollingSub?.unsubscribe();
+    this.initialUsersSub?.unsubscribe();
+    this.initialMessagesSub?.unsubscribe();
+    this.pollingSub = undefined;
+    this.initialUsersSub = undefined;
+    this.initialMessagesSub = undefined;
+    this.users.set([]);
+    this.currentUser.set(null);
+    this.selectedRecipient.set(null);
+    this.allMessages.set([]);
   }
 
   private mergeUsers(apiUsers: User[]): User[] {

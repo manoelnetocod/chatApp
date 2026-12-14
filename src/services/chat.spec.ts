@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { ChatService } from './chat';
 import { ChatMessage, User } from '../models/chat';
+import { AuthService } from './auth';
 
 describe('ChatService', () => {
   let service: ChatService;
@@ -15,10 +17,24 @@ describe('ChatService', () => {
   ];
 
   beforeEach(() => {
+    const currentUser = { ...users[0], email: 'ana@example.com' };
     TestBed.configureTestingModule({
-      providers: [ChatService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [
+        ChatService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: signal(true),
+            currentUser: signal(currentUser),
+            logout: () => Promise.resolve()
+          }
+        }
+      ]
     });
     service = TestBed.inject(ChatService);
+    TestBed.flushEffects();
     http = TestBed.inject(HttpTestingController);
 
     http.expectOne(request => request.url.endsWith('/users')).flush(users);
