@@ -31,6 +31,7 @@ export class ChatService implements OnDestroy {
   selectedRecipient = signal<User | null>(null);
   allMessages = signal<ChatMessage[]>([]);
   isLoading = signal<boolean>(true);
+  isMessagesLoading = signal<boolean>(true);
   isSending = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
@@ -100,13 +101,16 @@ export class ChatService implements OnDestroy {
   fetchMessages(): void {
     if (!this.authService.isAuthenticated()) return;
 
+    this.isMessagesLoading.set(true);
     this.initialMessagesSub?.unsubscribe();
     this.initialMessagesSub = this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`).subscribe({
       next: (items) => {
         this.allMessages.set(items.map(item => this.mapMessage(item)));
+        this.isMessagesLoading.set(false);
         this.errorMessage.set(null);
       },
       error: () => {
+        this.isMessagesLoading.set(false);
         this.errorMessage.set('Erro ao sincronizar mensagens com o servidor.');
       }
     });
@@ -195,6 +199,8 @@ export class ChatService implements OnDestroy {
     this.pollingSub = undefined;
     this.initialUsersSub = undefined;
     this.initialMessagesSub = undefined;
+    this.isLoading.set(false);
+    this.isMessagesLoading.set(false);
     this.users.set([]);
     this.currentUser.set(null);
     this.selectedRecipient.set(null);

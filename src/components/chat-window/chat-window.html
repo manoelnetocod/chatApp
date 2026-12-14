@@ -1,6 +1,14 @@
 <section class="chat-window">
   <header class="chat-header">
-    @if (chatService.selectedRecipient(); as recipient) {
+    @if (chatService.isLoading()) {
+      <div class="recipient-header recipient-skeleton" aria-label="Carregando conversa" aria-busy="true">
+        <span class="skeleton skeleton-avatar"></span>
+        <div class="recipient-skeleton-copy">
+          <span class="skeleton skeleton-name"></span>
+          <span class="skeleton skeleton-status"></span>
+        </div>
+      </div>
+    } @else if (chatService.selectedRecipient(); as recipient) {
       <div class="recipient-header">
         <span class="recipient-avatar" [style.backgroundColor]="recipient.avatarColor">
           {{ recipient.name.charAt(0).toUpperCase() }}
@@ -23,7 +31,22 @@
     class="messages-container"
     (scroll)="onMessagesScroll()"
   >
-    @if (chatService.messages().length === 0) {
+    @if (chatService.isLoading() || chatService.isMessagesLoading()) {
+      <div class="message-skeleton-list" aria-label="Carregando mensagens" aria-busy="true">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <div class="message-skeleton-row" [class.mine]="row % 2 === 0">
+            @if (row % 2 !== 0) {
+              <span class="skeleton skeleton-message-avatar"></span>
+            }
+            <div class="skeleton-bubble">
+              <span class="skeleton skeleton-line skeleton-line-name"></span>
+              <span class="skeleton skeleton-line skeleton-line-text"></span>
+              <span class="skeleton skeleton-line skeleton-line-time"></span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (chatService.messages().length === 0) {
       <div class="empty-state">Nenhuma mensagem ainda. Comece a conversa!</div>
     } @else {
       @for (msg of chatService.messages(); track msg.id) {
