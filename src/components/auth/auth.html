@@ -1,0 +1,63 @@
+<main class="auth-page">
+  <section class="auth-card">
+    <div class="auth-heading">
+      <span class="auth-logo">C</span>
+      <div>
+        <h1>{{ isRegisterMode() ? 'Criar conta' : 'Entrar no chat' }}</h1>
+        <p>{{ isRegisterMode() ? 'Cadastre-se para iniciar conversas.' : 'Acesse sua conta para continuar.' }}</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="submit()">
+      @if (isRegisterMode()) {
+        <label>
+          Nome
+          <input
+            type="text"
+            name="name"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+            autocomplete="name"
+            required
+          />
+        </label>
+      }
+
+      <label>
+        E-mail
+        <input
+          type="email"
+          name="email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          autocomplete="email"
+          required
+        />
+      </label>
+
+      <label>
+        Senha
+        <input
+          type="password"
+          name="password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          autocomplete="{{ isRegisterMode() ? 'new-password' : 'current-password' }}"
+          required
+        />
+      </label>
+
+      @if (authService.errorMessage(); as error) {
+        <div class="auth-error">{{ error }}</div>
+      }
+
+      <button class="primary-button" type="submit" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Aguarde...' : (isRegisterMode() ? 'Cadastrar' : 'Entrar') }}
+      </button>
+    </form>
+
+    <button class="mode-button" type="button" (click)="toggleMode()">
+      {{ isRegisterMode() ? 'Já tenho uma conta' : 'Criar uma nova conta' }}
+    </button>
+  </section>
+</main>

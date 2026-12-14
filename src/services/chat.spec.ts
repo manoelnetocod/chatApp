@@ -40,7 +40,8 @@ describe('ChatService', () => {
   });
 
   it('does not allow a user to select itself as recipient', () => {
-    service.switchUser('b');
+    service.currentUser.set(users[1]);
+    service.selectedRecipient.set(users[2]);
     service.selectRecipient('b');
 
     expect(service.selectedRecipient()?.id).not.toBe('b');

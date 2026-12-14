@@ -57,31 +57,30 @@
   margin: 0;
 }
 
-.current-user {
+.current-user-card {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
 }
 
-.current-user label {
+.current-user-card .user-info {
+  flex: 1;
+}
+
+.logout-button {
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  padding: 7px 8px;
+  background: #fff7f7;
+  color: #b91c1c;
+  font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #64748b;
-}
-
-.current-user select {
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #1e293b;
-  font: inherit;
-  outline: none;
-}
-
-.current-user select:focus {
-  border-color: #2563eb;
+  cursor: pointer;
 }
 
 .user-list {

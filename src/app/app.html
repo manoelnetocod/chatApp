@@ -1,7 +1,11 @@
-<main class="chat-layout">
-  <app-sidebar />
-  <div class="chat-main">
-    <app-chat-window />
-    <app-message-input />
-  </div>
-</main>
+@if (authService.isAuthenticated()) {
+  <main class="chat-layout">
+    <app-sidebar />
+    <div class="chat-main">
+      <app-chat-window />
+      <app-message-input />
+    </div>
+  </main>
+} @else {
+  <app-auth />
+}

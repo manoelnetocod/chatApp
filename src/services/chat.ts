@@ -1,8 +1,9 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { interval, Subscription, switchMap, catchError, of } from 'rxjs';
+import { forkJoin, interval, Subscription, switchMap, catchError, of } from 'rxjs';
 import { ChatMessage, SendMessagePayload, User } from '../models/chat';
 import { environment } from '../environments/environment';
+import { AuthService } from './auth';
 
 interface ApiChatMessage {
   id: string;
@@ -19,6 +20,7 @@ interface ApiChatMessage {
 })
 export class ChatService implements OnDestroy {
   private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
   private readonly baseUrl = environment.apiUrl;
   private pollingSub?: Subscription;
 
@@ -47,6 +49,10 @@ export class ChatService implements OnDestroy {
   });
 
   constructor() {
+    const authenticatedUser = this.authService.currentUser();
+    if (authenticatedUser) {
+      this.currentUser.set(authenticatedUser);
+    }
     this.loadInitialData();
     this.startPolling();
   }
@@ -61,8 +67,11 @@ export class ChatService implements OnDestroy {
 
     this.http.get<User[]>(`${this.baseUrl}/users`).subscribe({
       next: (userList) => {
-        this.users.set(userList);
-        if (!this.currentUser() && userList.length > 0) {
+        this.users.set(this.mergeUsers(userList));
+        const authenticatedUser = this.authService.currentUser();
+        if (authenticatedUser) {
+          this.currentUser.set(authenticatedUser);
+        } else if (!this.currentUser() && userList.length > 0) {
           this.currentUser.set(userList[0]);
         }
         this.ensureValidRecipient();
@@ -87,14 +96,6 @@ export class ChatService implements OnDestroy {
         this.errorMessage.set('Erro ao sincronizar mensagens com o servidor.');
       }
     });
-  }
-
-  switchUser(userId: string): void {
-    const found = this.users().find(user => user.id === userId);
-    if (found) {
-      this.currentUser.set(found);
-      this.ensureValidRecipient();
-    }
   }
 
   selectRecipient(userId: string): void {
@@ -143,15 +144,44 @@ export class ChatService implements OnDestroy {
     this.pollingSub = interval(2000)
       .pipe(
         switchMap(() =>
-          this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`).pipe(
-            catchError(() => of(null))
-          )
+          forkJoin({
+            users: this.http.get<User[]>(`${this.baseUrl}/users`),
+            messages: this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`)
+          }).pipe(catchError(() => of(null)))
         )
       )
-      .subscribe(items => {
-        if (!items) return;
-        this.allMessages.set(items.map(item => this.mapMessage(item)));
+      .subscribe(result => {
+        if (!result) return;
+        this.users.set(this.mergeUsers(result.users));
+        this.allMessages.set(result.messages.map(item => this.mapMessage(item)));
       });
+  }
+
+  logout(): void {
+    void this.authService.logout().finally(() => {
+      this.users.set([]);
+      this.currentUser.set(null);
+      this.selectedRecipient.set(null);
+      this.allMessages.set([]);
+    });
+  }
+
+  private mergeUsers(apiUsers: User[]): User[] {
+    const merged = new Map<string, User>();
+
+    for (const user of apiUsers) {
+      merged.set(user.id, {
+        ...user,
+        isOnline: user.isOnline
+      });
+    }
+
+    const current = this.authService.currentUser();
+    if (current) {
+      merged.set(current.id, { ...current, isOnline: true });
+    }
+
+    return [...merged.values()];
   }
 
   private mapMessage(item: ApiChatMessage): ChatMessage {

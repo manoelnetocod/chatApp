@@ -20,3 +20,14 @@ export interface SendMessagePayload {
   recipientId: string;
   text: string;
 }
+
+export interface AuthSession {
+  isAuthenticated: true;
+  user: User & { email: string };
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  expiresAt: string;
+  user: User & { email: string };
+}

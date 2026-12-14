@@ -4,17 +4,17 @@
     <span class="online-badge">{{ chatService.onlineCount() }} online</span>
   </div>
 
-  <div class="current-user">
-    <label for="current-user-select">Você</label>
-    <select
-      id="current-user-select"
-      [value]="chatService.currentUser()?.id || ''"
-      (change)="chatService.switchUser($any($event.target).value)"
-    >
-      @for (user of chatService.users(); track user.id) {
-        <option [value]="user.id">{{ user.name }}</option>
-      }
-    </select>
+  <div class="current-user-card">
+    <span class="avatar" [style.backgroundColor]="chatService.currentUser()?.avatarColor">
+      {{ chatService.currentUser()?.name?.charAt(0)?.toUpperCase() }}
+    </span>
+    <div class="user-info">
+      <span class="user-name">{{ chatService.currentUser()?.name }}</span>
+      <span class="user-status">Online</span>
+    </div>
+    <button type="button" class="logout-button" (click)="chatService.logout()" title="Sair">
+      Sair
+    </button>
   </div>
 
   <p class="helper-text">Contatos</p>
