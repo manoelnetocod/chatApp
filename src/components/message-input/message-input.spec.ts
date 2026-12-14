@@ -1,21 +1,26 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MessageInput } from './message-input';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MessageInputComponent } from './message-input';
 
-describe('MessageInput', () => {
-  let component: MessageInput;
-  let fixture: ComponentFixture<MessageInput>;
+describe('MessageInputComponent', () => {
+  let fixture: ComponentFixture<MessageInputComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MessageInput],
+      imports: [MessageInputComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(MessageInput);
-    component = fixture.componentInstance;
+    fixture = TestBed.createComponent(MessageInputComponent);
     await fixture.whenStable();
+
+    const http = TestBed.inject(HttpTestingController);
+    http.match(request => request.url.endsWith('/users')).forEach(request => request.flush([]));
+    http.match(request => request.url.endsWith('/messages')).forEach(request => request.flush([]));
   });
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

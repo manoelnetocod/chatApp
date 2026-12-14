@@ -57,6 +57,33 @@
   margin: 0;
 }
 
+.current-user {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.current-user label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.current-user select {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e293b;
+  font: inherit;
+  outline: none;
+}
+
+.current-user select:focus {
+  border-color: #2563eb;
+}
+
 .user-list {
   list-style: none;
   padding: 0;

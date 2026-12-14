@@ -8,6 +8,7 @@ export interface User {
 export interface ChatMessage {
   id: string;
   senderId: string;
+  recipientId: string;
   senderName: string;
   senderColor: string;
   text: string;
@@ -16,5 +17,6 @@ export interface ChatMessage {
 
 export interface SendMessagePayload {
   senderId: string;
+  recipientId: string;
   text: string;
 }

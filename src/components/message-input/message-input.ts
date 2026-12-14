@@ -10,12 +10,12 @@ import { ChatService } from '../../services/chat';
   styleUrl: './message-input.css'
 })
 export class MessageInputComponent {
-  private chatService = inject(ChatService);
+  chatService = inject(ChatService);
   draft = signal('');
 
   submit(): void {
     const content = this.draft();
-    if (!content.trim()) return;
+    if (!content.trim() || this.chatService.isSending()) return;
 
     this.chatService.sendMessage(content);
     this.draft.set('');

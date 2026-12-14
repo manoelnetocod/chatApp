@@ -1,19 +1,32 @@
 <aside class="sidebar">
   <div class="sidebar-header">
-    <h2>Sala Geral</h2>
+    <h2>Conversas</h2>
     <span class="online-badge">{{ chatService.onlineCount() }} online</span>
   </div>
 
-  <p class="helper-text">Clique em um usuário para enviar mensagens como ele:</p>
+  <div class="current-user">
+    <label for="current-user-select">Você</label>
+    <select
+      id="current-user-select"
+      [value]="chatService.currentUser()?.id || ''"
+      (change)="chatService.switchUser($any($event.target).value)"
+    >
+      @for (user of chatService.users(); track user.id) {
+        <option [value]="user.id">{{ user.name }}</option>
+      }
+    </select>
+  </div>
+
+  <p class="helper-text">Contatos</p>
 
   <ul class="user-list">
-    @for (user of chatService.users(); track user.id) {
+    @for (user of chatService.contacts(); track user.id) {
       <li>
         <button
           type="button"
           class="user-item"
-          [class.active]="user.id === chatService.currentUser()?.id"
-          (click)="chatService.switchUser(user.id)"
+          [class.active]="user.id === chatService.selectedRecipient()?.id"
+          (click)="chatService.selectRecipient(user.id)"
         >
           <span class="avatar" [style.backgroundColor]="user.avatarColor">
             {{ user.name.charAt(0).toUpperCase() }}
@@ -21,7 +34,7 @@
           <div class="user-info">
             <span class="user-name">{{ user.name }}</span>
             <span class="user-status">
-              {{ user.id === chatService.currentUser()?.id ? 'Enviando agora' : 'Online' }}
+              {{ user.isOnline ? 'Disponível' : 'Offline' }}
             </span>
           </div>
         </button>

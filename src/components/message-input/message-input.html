@@ -1,12 +1,17 @@
 <form class="input-bar" (ngSubmit)="submit()">
 <input
   type="text"
-  [placeholder]="'Digite sua mensagem como ' + (chatService.currentUser()?.name || 'usuário') + '...'"
+  [placeholder]="chatService.selectedRecipient()
+    ? 'Mensagem para ' + chatService.selectedRecipient()?.name
+    : 'Selecione um contato'"
   [ngModel]="draft()"
   (ngModelChange)="draft.set($event)"
   (keydown)="onKeydown($event)"
   name="messageInput"
+  [disabled]="chatService.isSending() || !chatService.selectedRecipient()"
   autocomplete="off"
 />
-  <button type="submit" [disabled]="!draft().trim()">Enviar</button>
+  <button type="submit" [disabled]="!draft().trim() || chatService.isSending() || !chatService.selectedRecipient()">
+    {{ chatService.isSending() ? 'Enviando...' : 'Enviar' }}
+  </button>
 </form>

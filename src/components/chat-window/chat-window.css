@@ -28,6 +28,22 @@
   color: #0f172a;
 }
 
+.recipient-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.recipient-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-weight: 700;
+}
+
 .chat-header .sub {
   font-size: 0.8rem;
   color: #64748b;

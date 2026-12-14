@@ -1,16 +1,21 @@
 <section class="chat-window">
   <header class="chat-header">
-    <div>
-      <strong>Conversa em tempo real</strong>
-      @if (chatService.currentUser(); as activeUser) {
-        <span class="sub">
-          Você está falando como: <b>{{ activeUser.name }}</b>
+    @if (chatService.selectedRecipient(); as recipient) {
+      <div class="recipient-header">
+        <span class="recipient-avatar" [style.backgroundColor]="recipient.avatarColor">
+          {{ recipient.name.charAt(0).toUpperCase() }}
         </span>
-        }
-       @if (chatService.errorMessage(); as err) {
-        <div class="error-banner">{{ err }}</div>
-       }
-    </div>
+        <div>
+          <strong>{{ recipient.name }}</strong>
+          <span class="sub">{{ recipient.isOnline ? 'Disponível' : 'Offline' }}</span>
+        </div>
+      </div>
+    } @else {
+      <strong>Conversa direta</strong>
+    }
+    @if (chatService.errorMessage(); as err) {
+      <div class="error-banner">{{ err }}</div>
+    }
   </header>
 
   <div

@@ -7,6 +7,7 @@ import { environment } from '../environments/environment';
 interface ApiChatMessage {
   id: string;
   senderId: string;
+  recipientId?: string;
   senderName: string;
   senderColor: string;
   text: string;
@@ -23,11 +24,27 @@ export class ChatService implements OnDestroy {
 
   users = signal<User[]>([]);
   currentUser = signal<User | null>(null);
-  messages = signal<ChatMessage[]>([]);
+  selectedRecipient = signal<User | null>(null);
+  allMessages = signal<ChatMessage[]>([]);
   isLoading = signal<boolean>(true);
+  isSending = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
-  onlineCount = computed(() => this.users().filter(u => u.isOnline).length);
+  onlineCount = computed(() => this.users().filter(user => user.isOnline).length);
+  contacts = computed(() => {
+    const activeId = this.currentUser()?.id;
+    return this.users().filter(user => user.id !== activeId);
+  });
+  messages = computed(() => {
+    const senderId = this.currentUser()?.id;
+    const recipientId = this.selectedRecipient()?.id;
+    if (!senderId || !recipientId) return [];
+
+    return this.allMessages().filter(message =>
+      (message.senderId === senderId && message.recipientId === recipientId) ||
+      (message.senderId === recipientId && message.recipientId === senderId)
+    );
+  });
 
   constructor() {
     this.loadInitialData();
@@ -48,6 +65,7 @@ export class ChatService implements OnDestroy {
         if (!this.currentUser() && userList.length > 0) {
           this.currentUser.set(userList[0]);
         }
+        this.ensureValidRecipient();
         this.isLoading.set(false);
       },
       error: () => {
@@ -62,7 +80,7 @@ export class ChatService implements OnDestroy {
   fetchMessages(): void {
     this.http.get<ApiChatMessage[]>(`${this.baseUrl}/messages`).subscribe({
       next: (items) => {
-        this.messages.set(items.map(this.mapMessage));
+        this.allMessages.set(items.map(item => this.mapMessage(item)));
         this.errorMessage.set(null);
       },
       error: () => {
@@ -72,31 +90,50 @@ export class ChatService implements OnDestroy {
   }
 
   switchUser(userId: string): void {
-    const found = this.users().find(u => u.id === userId);
+    const found = this.users().find(user => user.id === userId);
     if (found) {
       this.currentUser.set(found);
+      this.ensureValidRecipient();
     }
+  }
+
+  selectRecipient(userId: string): void {
+    if (userId === this.currentUser()?.id) return;
+
+    const found = this.users().find(user => user.id === userId);
+    if (found) this.selectedRecipient.set(found);
   }
 
   sendMessage(text: string): void {
     const trimmed = text.trim();
     const sender = this.currentUser();
-    if (!trimmed || !sender) return;
+    const recipient = this.selectedRecipient();
+    if (!trimmed || !sender || !recipient || sender.id === recipient.id || this.isSending()) return;
 
     const payload: SendMessagePayload = {
       senderId: sender.id,
+      recipientId: recipient.id,
       text: trimmed
     };
+
+    this.isSending.set(true);
+    this.errorMessage.set(null);
 
     this.http.post<ApiChatMessage>(`${this.baseUrl}/messages`, payload).subscribe({
       next: (created) => {
         const mapped = this.mapMessage(created);
-        this.messages.update(prev =>
-          prev.some(m => m.id === mapped.id) ? prev : [...prev, mapped]
+        if (!mapped.recipientId) {
+          mapped.recipientId = recipient.id;
+        }
+        this.allMessages.update(previous =>
+          previous.some(message => message.id === mapped.id)
+            ? previous
+            : [...previous, mapped]
         );
-        this.errorMessage.set(null);
+        this.isSending.set(false);
       },
       error: () => {
+        this.isSending.set(false);
         this.errorMessage.set('Falha ao enviar mensagem para a API.');
       }
     });
@@ -111,17 +148,26 @@ export class ChatService implements OnDestroy {
           )
         )
       )
-      .subscribe((items) => {
+      .subscribe(items => {
         if (!items) return;
-        const mappedList = items.map(this.mapMessage);
-        this.messages.set(mappedList);
+        this.allMessages.set(items.map(item => this.mapMessage(item)));
       });
   }
 
   private mapMessage(item: ApiChatMessage): ChatMessage {
     return {
       ...item,
+      recipientId: item.recipientId ?? '',
       timestamp: new Date(item.timestamp)
     };
+  }
+
+  private ensureValidRecipient(): void {
+    const activeId = this.currentUser()?.id;
+    const recipient = this.selectedRecipient();
+    if (recipient && recipient.id !== activeId) return;
+
+    const nextRecipient = this.users().find(user => user.id !== activeId) ?? null;
+    this.selectedRecipient.set(nextRecipient);
   }
 }
