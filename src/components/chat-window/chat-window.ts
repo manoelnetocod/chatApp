@@ -2,6 +2,10 @@ import { Component, ElementRef, ViewChild, effect, inject } from '@angular/core'
 import { DatePipe } from '@angular/common';
 import { ChatService } from '../../services/chat';
 
+type MessagePart =
+  | { type: 'text'; content: string }
+  | { type: 'code'; language: string; content: string };
+
 @Component({
   selector: 'app-chat-window',
   standalone: true,
@@ -57,6 +61,33 @@ export class ChatWindowComponent {
 
   isMine(senderId: string): boolean {
     return senderId === this.chatService.currentUser()?.id;
+  }
+
+  formatMessage(text: string): MessagePart[] {
+    const parts: MessagePart[] = [];
+    const codeBlockPattern =
+      /```([a-zA-Z0-9_+#.-]*)(?:[ \t]*\r?\n|[ \t]+)?([\s\S]*?)(?:```|$)/g;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = codeBlockPattern.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push({ type: 'text', content: text.slice(lastIndex, match.index) });
+      }
+
+      parts.push({
+        type: 'code',
+        language: match[1],
+        content: match[2].replace(/\r?\n$/, ''),
+      });
+      lastIndex = codeBlockPattern.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+      parts.push({ type: 'text', content: text.slice(lastIndex) });
+    }
+
+    return parts.length > 0 ? parts : [{ type: 'text', content: text }];
   }
 
   onMessagesScroll(): void {

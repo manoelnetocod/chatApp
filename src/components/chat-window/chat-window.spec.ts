@@ -25,4 +25,28 @@ describe('ChatWindow', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('keeps plain messages as text', () => {
+    expect(component.formatMessage('Mensagem sem código.')).toEqual([
+      { type: 'text', content: 'Mensagem sem código.' },
+    ]);
+  });
+
+  it('formats fenced code blocks separately from message text', () => {
+    expect(
+      component.formatMessage(
+        'Exemplo:\n```javascript\nconsole.log("Olá");\n```\nPronto.'
+      )
+    ).toEqual([
+      { type: 'text', content: 'Exemplo:\n' },
+      { type: 'code', language: 'javascript', content: 'console.log("Olá");' },
+      { type: 'text', content: '\nPronto.' },
+    ]);
+  });
+
+  it('formats code when the language and source share a line', () => {
+    expect(component.formatMessage('```html <!DOCTYPE html>```')).toEqual([
+      { type: 'code', language: 'html', content: '<!DOCTYPE html>' },
+    ]);
+  });
 });
