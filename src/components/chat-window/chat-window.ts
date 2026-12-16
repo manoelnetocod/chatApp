@@ -1,4 +1,12 @@
-import { Component, ElementRef, ViewChild, effect, inject } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  ViewChild,
+  afterNextRender,
+  effect,
+  inject
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ChatService } from '../../services/chat';
 
@@ -15,18 +23,36 @@ type MessagePart =
 })
 export class ChatWindowComponent {
   chatService = inject(ChatService);
+  private readonly injector = inject(Injector);
 
   @ViewChild('messagesContainer') private messagesContainer?: ElementRef<HTMLDivElement>;
 
   private isNearBottom = true;
   private previousMessageCount = 0;
   private lastProcessedMessageId: string | null = null;
+  private lastSelectedRecipientId: string | null = null;
   private isInitialLoad = true;
 
   constructor() {
     effect(() => {
+      const selectedRecipientId =
+        this.chatService.selectedRecipient()?.id ?? null;
+      if (selectedRecipientId !== this.lastSelectedRecipientId) {
+        this.lastSelectedRecipientId = selectedRecipientId;
+        this.previousMessageCount = 0;
+        this.lastProcessedMessageId = null;
+        this.isNearBottom = true;
+        this.isInitialLoad = true;
+      }
+
       const messages = this.chatService.messages();
+      const isLoading = this.chatService.isLoading();
+      const isMessagesLoading = this.chatService.isMessagesLoading();
       if (messages.length === 0) {
+        return;
+      }
+
+      if (this.isInitialLoad && (isLoading || isMessagesLoading)) {
         return;
       }
 
@@ -54,7 +80,9 @@ export class ChatWindowComponent {
         const behavior: ScrollBehavior = this.isInitialLoad ? 'auto' : 'smooth';
         this.isInitialLoad = false;
 
-        queueMicrotask(() => this.scrollToBottom(behavior));
+        afterNextRender(() => this.scrollToBottom(behavior), {
+          injector: this.injector
+        });
       }
     });
   }
@@ -106,6 +134,11 @@ export class ChatWindowComponent {
   private scrollToBottom(behavior: ScrollBehavior = 'smooth'): void {
     const el = this.messagesContainer?.nativeElement;
     if (!el) {
+      return;
+    }
+
+    if (behavior === 'auto') {
+      el.scrollTop = el.scrollHeight;
       return;
     }
 
