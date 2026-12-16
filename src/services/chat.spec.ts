@@ -83,4 +83,65 @@ describe('ChatService', () => {
 
     expect(service.isSending()).toBe(false);
   });
+
+  it('waits for the assistant reply before allowing another message', () => {
+    const assistant: User = {
+      id: 'u-ia-openai',
+      name: 'Assistente IA',
+      avatarColor: '#9333ea',
+      isOnline: true,
+    };
+    const sentAt = new Date('2026-12-15T20:00:00Z');
+    service.selectedRecipient.set(assistant);
+    service.allMessages.set([
+      {
+        id: 'user-message',
+        senderId: 'a',
+        recipientId: assistant.id,
+        senderName: 'Ana',
+        senderColor: '#2563eb',
+        text: 'Pergunta',
+        timestamp: sentAt,
+      },
+    ]);
+
+    expect(service.isWaitingForAssistantResponse()).toBe(true);
+    service.sendMessage('Outra pergunta');
+    http.expectNone(request => request.url.endsWith('/messages') && request.method === 'POST');
+
+    service.allMessages.update(messages => [
+      ...messages,
+      {
+        id: 'assistant-reply',
+        senderId: assistant.id,
+        recipientId: 'a',
+        senderName: assistant.name,
+        senderColor: assistant.avatarColor,
+        text: 'Resposta',
+        timestamp: new Date(sentAt.getTime() + 1000),
+      },
+    ]);
+
+    expect(service.isWaitingForAssistantResponse()).toBe(false);
+    service.sendMessage('Outra pergunta');
+    const request = http.expectOne(
+      request => request.url.endsWith('/messages') && request.method === 'POST'
+    );
+    expect(request.request.body).toEqual({
+      senderId: 'a',
+      recipientId: assistant.id,
+      text: 'Outra pergunta',
+    });
+    request.flush({
+      id: 'next-user-message',
+      senderId: 'a',
+      recipientId: assistant.id,
+      senderName: 'Ana',
+      senderColor: '#2563eb',
+      text: 'Outra pergunta',
+      timestamp: new Date(sentAt.getTime() + 2000).toISOString(),
+    });
+
+    expect(service.isWaitingForAssistantResponse()).toBe(true);
+  });
 });

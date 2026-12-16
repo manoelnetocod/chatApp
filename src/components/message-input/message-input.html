@@ -1,17 +1,19 @@
 <form class="input-bar" (ngSubmit)="submit()">
 <input
   type="text"
-  [placeholder]="chatService.selectedRecipient()
-    ? 'Mensagem para ' + chatService.selectedRecipient()?.name
-    : 'Selecione um contato'"
+  [placeholder]="chatService.isWaitingForAssistantResponse()
+    ? 'Aguardando resposta do Assistente IA...'
+    : chatService.selectedRecipient()
+      ? 'Mensagem para ' + chatService.selectedRecipient()?.name
+      : 'Selecione um contato'"
   [ngModel]="draft()"
   (ngModelChange)="draft.set($event)"
   (keydown)="onKeydown($event)"
   name="messageInput"
-  [disabled]="chatService.isSending() || !chatService.selectedRecipient()"
+  [disabled]="chatService.isSending() || chatService.isWaitingForAssistantResponse() || !chatService.selectedRecipient()"
   autocomplete="off"
 />
-  <button type="submit" [disabled]="!draft().trim() || chatService.isSending() || !chatService.selectedRecipient()">
-    {{ chatService.isSending() ? 'Enviando...' : 'Enviar' }}
+  <button type="submit" [disabled]="!draft().trim() || chatService.isSending() || chatService.isWaitingForAssistantResponse() || !chatService.selectedRecipient()">
+    {{ chatService.isSending() ? 'Enviando...' : chatService.isWaitingForAssistantResponse() ? 'Aguardando IA...' : 'Enviar' }}
   </button>
 </form>

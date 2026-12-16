@@ -15,7 +15,11 @@ export class MessageInputComponent {
 
   submit(): void {
     const content = this.draft();
-    if (!content.trim() || this.chatService.isSending()) return;
+    if (
+      !content.trim() ||
+      this.chatService.isSending() ||
+      this.chatService.isWaitingForAssistantResponse()
+    ) return;
 
     this.chatService.sendMessage(content);
     this.draft.set('');

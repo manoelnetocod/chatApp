@@ -22,6 +22,7 @@ export class ChatService implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
   private readonly baseUrl = environment.apiUrl;
+  private readonly assistantUserId = 'u-ia-openai';
   private pollingSub?: Subscription;
   private initialUsersSub?: Subscription;
   private initialMessagesSub?: Subscription;
@@ -34,6 +35,24 @@ export class ChatService implements OnDestroy {
   isMessagesLoading = signal<boolean>(true);
   isSending = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
+
+  isWaitingForAssistantResponse = computed(() => {
+    const recipient = this.selectedRecipient();
+    const sender = this.currentUser();
+    if (recipient?.id !== this.assistantUserId || !sender) return false;
+
+    let latestMessage: ChatMessage | undefined;
+    for (const message of this.messages()) {
+      if (
+        !latestMessage ||
+        message.timestamp.getTime() >= latestMessage.timestamp.getTime()
+      ) {
+        latestMessage = message;
+      }
+    }
+
+    return latestMessage?.senderId === sender.id;
+  });
 
   onlineCount = computed(() => this.users().filter(user => user.isOnline).length);
   contacts = computed(() => {
@@ -129,7 +148,14 @@ export class ChatService implements OnDestroy {
     const trimmed = text.trim();
     const sender = this.currentUser();
     const recipient = this.selectedRecipient();
-    if (!trimmed || !sender || !recipient || sender.id === recipient.id || this.isSending()) return;
+    if (
+      !trimmed ||
+      !sender ||
+      !recipient ||
+      sender.id === recipient.id ||
+      this.isSending() ||
+      this.isWaitingForAssistantResponse()
+    ) return;
 
     const payload: SendMessagePayload = {
       senderId: sender.id,
